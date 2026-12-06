@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동그라미 잡기</title>
+<style>
+  :root { --bg:#f6f7fb; --fg:#1d2433; --card:#ffffff; --accent:#ff5a5f; --muted:#6b7280; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171f; --fg:#e8eaf0; --card:#1f2430; --accent:#ff6b70; --muted:#9aa3b2; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,"Malgun Gothic",sans-serif;
+         display:flex; flex-direction:column; align-items:center; padding:16px; min-height:100vh; }
+  h1 { margin:8px 0; font-size:1.6rem; }
+  .hud { display:flex; gap:24px; font-size:1.1rem; margin-bottom:12px; }
+  .hud b { font-variant-numeric:tabular-nums; }
+  #field { position:relative; width:100%; max-width:480px; aspect-ratio:1; background:var(--card);
+           border-radius:16px; box-shadow:0 4px 20px rgba(0,0,0,.12); overflow:hidden; }
+  #target { position:absolute; width:56px; height:56px; border-radius:50%; background:var(--accent);
+            border:none; cursor:pointer; display:none; transition:transform .08s; }
+  #target:active { transform:scale(.85); }
+  #overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
+             justify-content:center; gap:12px; text-align:center; padding:16px; }
+  #overlay p { margin:0; color:var(--muted); }
+  #start { font-size:1.1rem; padding:12px 28px; border:none; border-radius:999px;
+           background:var(--accent); color:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+  <h1>🎯 동그라미 잡기</h1>
+  <div class="hud">
+    <div>점수 <b id="score">0</b></div>
+    <div>남은 시간 <b id="time">20</b>초</div>
+    <div>최고 <b id="best">0</b></div>
+  </div>
+  <div id="field">
+    <button id="target" aria-label="동그라미"></button>
+    <div id="overlay">
+      <p id="msg">20초 동안 빨간 동그라미를 최대한 많이 클릭하세요!</p>
+      <button id="start">시작</button>
+    </div>
+  </div>
+<script>
+  const field = document.getElementById('field');
+  const target = document.getElementById('target');
+  const overlay = document.getElementById('overlay');
+  const msg = document.getElementById('msg');
+  const scoreEl = document.getElementById('score');
+  const timeEl = document.getElementById('time');
+  const bestEl = document.getElementById('best');
+  let score = 0, timeLeft = 20, timer = null, best = 0;
+  try { best = +localStorage.getItem('circle-best') || 0; } catch (e) {}
+  bestEl.textContent = best;
+
+  function moveTarget() {
+    const size = Math.max(28, 56 - score * 1.2);   // 점수가 오를수록 작아짐
+    target.style.width = target.style.height = size + 'px';
+    const max = field.clientWidth - size;
+    target.style.left = Math.random() * max + 'px';
+    target.style.top = Math.random() * max + 'px';
+  }
+
+  function start() {
+    score = 0; timeLeft = 20;
+    scoreEl.textContent = score; timeEl.textContent = timeLeft;
+    overlay.style.display = 'none';
+    target.style.display = 'block';
+    moveTarget();
+    timer = setInterval(() => {
+      timeLeft--; timeEl.textContent = timeLeft;
+      if (timeLeft <= 0) end();
+    }, 1000);
+  }
+
+  function end() {
+    clearInterval(timer);
+    target.style.display = 'none';
+    if (score > best) {
+      best = score; bestEl.textContent = best;
+      try { localStorage.setItem('circle-best', best); } catch (e) {}
+      msg.textContent = `🎉 신기록! ${score}점`;
+    } else {
+      msg.textContent = `끝! ${score}점 (최고 ${best}점)`;
+    }
+    document.getElementById('start').textContent = '다시 하기';
+    overlay.style.display = 'flex';
+  }
+
+  target.addEventListener('click', () => {
+    score++; scoreEl.textContent = score;
+    moveTarget();
+  });
+  document.getElementById('start').addEventListener('click', start);
+</script>
+</body>
+</html>
